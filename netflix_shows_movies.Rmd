@@ -1,0 +1,316 @@
+---
+title: "Netflix Movies & TV Shows"
+author: "Henry & Gabriel"
+date: "2024-12-01"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+netflix_data <- read.csv("netflix_titles.csv")
+```
+
+# Cleaning up Data (droping columns with N/As)
+```{r}
+drop <- c("X", "X.1", "X.2", "X.3", "X.4", "X.5", "X.6", "X.7", "X.8", "X.9", "X.10", "X.11", "X.12", "X.13")
+df = netflix_data[,!(names(netflix_data) %in% drop)]
+```
+
+```{r}
+new_df <- df
+```
+
+```{r}
+new_df[new_df == "" | new_df == " "] <- NA
+```
+
+```{r}
+library(dplyr)
+
+missing_values <- which(is.na(new_df), arr.ind = TRUE)
+cleaned_data <- new_df %>% na.omit()
+df <- cleaned_data
+```
+
+```{r}
+# Creating a new dataframe for movies and tv_shows
+movies_df <- subset(df, type == "Movie")
+shows_df <- subset(df, type == "TV Show")
+```
+
+```{r}
+movies_count <- movies_df %>%
+  group_by(release_year) %>%
+  summarise(count = n()) %>%
+  mutate(type = "Movie")
+```
+
+```{r}
+shows_count <- shows_df %>%
+  group_by(release_year) %>%
+  summarise(count = n()) %>%
+  mutate(type = "TV Show")
+```
+
+```{r}
+# Combine both datasets
+combined_count <- bind_rows(movies_count, shows_count)
+```
+
+```{r}
+library(ggplot2)
+
+# Plotting the counts for the combined dataset
+ggplot(combined_count, aes(x = release_year, y = count, color = type)) +
+  geom_line() +
+  labs(title = "Number of Movies and TV Shows by Release Year",
+       x = "Release Year",
+       y = "Count") +
+  theme_minimal()
+```
+
+```{r}
+# Plot the counts for TV shows only
+ggplot(movies_count, aes(x = release_year, y = count)) + 
+  geom_line() + 
+  labs(title = "Number of Movies by Release Year", 
+       x = "Release Year", 
+       y = "Count") + 
+  theme_minimal()
+```
+
+```{r}
+# Count the number of TV shows per release year
+shows_count <- shows_df %>%
+  group_by(release_year) %>%
+  summarise(count = n())
+
+# Plot the counts for TV shows only
+ggplot(shows_count, aes(x = release_year, y = count)) + 
+  geom_line() + 
+  labs(title = "Number of TV Shows by Release Year", 
+       x = "Release Year", 
+       y = "Count") + 
+  theme_minimal()
+```
+
+```{r}
+# Filter movies count data
+movies_model_data <- movies_count
+
+# Fit a linear regression model: Count of movies ~ Release year
+movies_lm <- lm(count ~ release_year, data = movies_model_data)
+
+# Summary of the model
+summary(movies_lm)
+```
+
+```{r}
+# Calculate model performance metrics
+library(Metrics)
+
+# Predicted values
+movies_predictions <- predict(movies_lm, newdata = movies_model_data)
+
+# Calculate metrics
+mse <- mse(movies_model_data$count, movies_predictions)
+mae <- mae(movies_model_data$count, movies_predictions)
+r_squared <- summary(movies_lm)$r.squared
+
+# Print metrics
+cat("Model Performance Metrics:\n")
+cat("R-squared:", r_squared, "\n")
+cat("Mean Squared Error (MSE):", mse, "\n")
+cat("Mean Absolute Error (MAE):", mae, "\n")
+
+```
+
+```{r}
+# Coefficients of the model
+coef(movies_lm)
+
+# Interpretation
+cat("Intercept:", coef(movies_lm)[1], "\n")
+cat("Slope (release_year):", coef(movies_lm)[2], "\n")
+
+cat("Interpretation: For each additional year, the number of movies changes by", coef(movies_lm)[2], "on average.\n")
+
+```
+
+```{r}
+# Scatter plot of the Movies counts with a trend line (linear model)
+ggplot(movies_count, aes(x = release_year, y = count)) + 
+  geom_point(color = "blue", size = 2) +  # Scatter plot
+  geom_smooth(method = "lm", se = FALSE, color = "red") +  # Linear model (trend line)
+  labs(title = "Number of Movies by Release Year with Trend Line", 
+       x = "Release Year", 
+       y = "Count") + 
+  theme_minimal()
+
+```
+
+
+
+```{r}
+# Scatter plot of the TV show counts with a trend line (linear model)
+ggplot(shows_count, aes(x = release_year, y = count)) + 
+  geom_point(color = "blue", size = 2) +  # Scatter plot
+  geom_smooth(method = "lm", se = FALSE, color = "red") +  # Linear model (trend line)
+  labs(title = "Number of TV Shows by Release Year with Trend Line", 
+       x = "Release Year", 
+       y = "Count") + 
+  theme_minimal()
+
+```
+
+```{r}
+# Filter TV Shows count data
+shows_model_data <- shows_count
+
+# Fit a linear regression model: Count of movies ~ Release year
+shows_lm <- lm(count ~ release_year, data = shows_model_data)
+
+# Summary of the model
+summary(shows_lm)
+```
+
+```{r}
+
+# Predicted values
+shows_predictions <- predict(shows_lm, newdata = shows_model_data)
+
+# Calculate metrics
+mse <- mse(shows_model_data$count, shows_predictions)
+mae <- mae(shows_model_data$count, shows_predictions)
+r_squared <- summary(movies_lm)$r.squared
+
+# Print metrics
+cat("Model Performance Metrics:\n")
+cat("R-squared:", r_squared, "\n")
+cat("Mean Squared Error (MSE):", mse, "\n")
+cat("Mean Absolute Error (MAE):", mae, "\n")
+
+```
+
+
+```{r}
+# Coefficients of the model
+coef(shows_lm)
+
+# Interpretation
+cat("Intercept:", coef(shows_lm)[1], "\n")
+cat("Slope (release_year):", coef(shows_lm)[2], "\n")
+
+cat("Interpretation: For each additional year, the number of tv shows changes by", coef(shows_lm)[2], "on average.\n")
+
+```
+
+```{r}
+# Load necessary libraries
+library(ggplot2)
+library(caret)
+library(Metrics)
+```
+
+```{r}
+# Using a 3 degree polynomial regression model
+poly_model <- lm(count ~ poly(release_year, 3), data = movies_count)
+```
+
+```{r}
+# Predicting using the polynomial model
+movies_count$pred_poly <- predict(poly_model, newdata = movies_count)
+```
+
+```{r}
+# Visualize the polynomial regression fit
+ggplot(movies_count, aes(x = release_year, y = count)) + 
+  geom_point(color = "blue", size = 2) +  # Scatter plot
+  geom_line(aes(y = pred_poly), color = "red", size = 1) +  # Polynomial fit line
+  labs(title = "Polynomial Regression Fit to Number of Movies by Release Year", 
+       x = "Release Year", 
+       y = "Count") + 
+  theme_minimal()
+```
+
+```{r}
+# Model performance evaluation
+# Calculate R-squared, MSE, and MAE
+r_squared <- summary(poly_model)$r.squared
+mse <- mse(movies_count$count, movies_count$pred_poly)
+mae <- mae(movies_count$count, movies_count$pred_poly)
+
+# Print performance metrics
+cat("R-squared: ", r_squared, "\n")
+cat("Mean Squared Error (MSE): ", mse, "\n")
+cat("Mean Absolute Error (MAE): ", mae, "\n")
+
+# Coefficients interpretation
+cat("Model coefficients: \n")
+print(coef(poly_model))
+```
+
+# Sentiment Analysis
+```{r}
+library(syuzhet)
+```
+
+```{r}
+df3 <- df %>%
+  select(release_year, description) %>%
+  rename(`Release Year` = release_year, Description = description)
+```
+
+```{r}
+# Performing sentiment analysis
+df3$Sentiment <- sapply(df3$Description, function(text) {
+  sentiment_score <- get_sentiment(text, method = "syuzhet")
+  if (sentiment_score == 0) {
+    "Neutral"
+  } else if (sentiment_score > 0) {
+    "Positive"
+  } else {
+    "Negative"
+  }
+})
+```
+
+```{r}
+# Grouping and filtering by Release Year and Sentiment
+df3_summary <- df3 %>%
+  group_by(`Release Year`, Sentiment) %>%
+  summarise(`Total Count` = n()) %>%
+  filter(`Release Year` > 2005)
+```
+
+```{r}
+# Visualizing with ggplot2
+ggplot(df3_summary, aes(x = `Release Year`, y = `Total Count`, fill = Sentiment)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Sentiment Analysis of Content on Netflix",
+       x = "Release Year",
+       y = "Total Count") +
+  theme_minimal()
+```
+
+```{r}
+unique_casts <- df %>%
+  filter(!is.na(cast)) %>%  # Remove rows with NA in 'cast' column
+  pull(cast) %>%            # Extract the 'cast' column as a vector
+  strsplit(split = ", ") %>% # Split names by ", " (adjust separator as necessary)
+  unlist() %>%               # Flatten the list to a vector of individual names
+  table() %>%               # Count the frequency of each unique cast
+  sort(decreasing = TRUE)    # Sort by frequency, descending order
+
+# Get the top 1023 unique casts
+top_casts <- names(unique_casts)[1:1023]
+
+print(top_casts)
+```
+
+
+
+
